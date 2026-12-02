@@ -537,6 +537,17 @@ def create_app(test_config=None):
             occupancy=occupancy(),
         )
 
+    @app.get("/staff/classes")
+    @roles_required("staff", "admin")
+    def manage_classes():
+        # TODO (Anmol): let staff add, edit, and cancel fitness classes (UC-9).
+        # Cancelling a class should also clear its registrations and waitlist.
+        classes = get_db().execute(
+            "SELECT * FROM fitness_classes WHERE class_date >= ? ORDER BY class_date, start_time",
+            (date.today().isoformat(),),
+        ).fetchall()
+        return render_template("manage_classes.html", classes=classes)
+
     @app.post("/staff/check-in")
     @roles_required("staff", "admin")
     def staff_checkin():

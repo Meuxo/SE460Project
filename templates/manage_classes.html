@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Class Schedule{% endblock %}
+{% block content %}
+<main class="container page">
+  <h1>Class schedule</h1>
+  <p class="note">Adding and editing classes is still being worked on.</p>
+  <div class="table-wrap section"><table>
+    <thead><tr><th>Class</th><th>Instructor</th><th>Date</th><th>Time</th><th>Capacity</th></tr></thead>
+    <tbody>{% for class_item in classes %}
+      <tr><td>{{ class_item.class_name }}</td><td>{{ class_item.instructor }}</td><td>{{ class_item.class_date }}</td><td>{{ class_item.start_time }}</td><td>{{ class_item.max_capacity }}</td></tr>
+    {% else %}<tr><td colspan="5">No upcoming classes.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</main>
+{% endblock %}
