@@ -612,6 +612,53 @@ def create_app(test_config=None):
             occupancy=occupancy(),
         )
 
+    @app.get("/admin/report")
+    @roles_required("admin")
+    def usage_report():
+        db = get_db()
+        days = request.args.get("days", 7, type=int)
+        if days not in (7, 14, 30):
+            days = 7
+        since = (date.today() - timedelta(days=days - 1)).isoformat()
+
+        daily = db.execute(
+            "SELECT substr(checked_in_at, 1, 10) AS day, COUNT(*) AS visits "
+            "FROM gym_checkins WHERE checked_in_at >= ? GROUP BY day ORDER BY day",
+            (since,),
+        ).fetchall()
+        busy_hours = db.execute(
+            "SELECT CAST(substr(checked_in_at, 12, 2) AS INTEGER) AS hour, COUNT(*) AS visits "
+            "FROM gym_checkins WHERE checked_in_at >= ? "
+            "GROUP BY hour ORDER BY visits DESC, hour LIMIT 5",
+            (since,),
+        ).fetchall()
+        class_fill = db.execute(
+            "SELECT c.class_name, c.class_date, c.max_capacity, "
+            "(SELECT COUNT(*) FROM class_registrations cr WHERE cr.class_id = c.id) AS enrolled, "
+            "(SELECT COUNT(*) FROM class_waitlist w WHERE w.class_id = c.id) AS waiting "
+            "FROM fitness_classes c WHERE c.class_date >= ? ORDER BY c.class_date, c.start_time",
+            (date.today().isoformat(),),
+        ).fetchall()
+        facility_use = db.execute(
+            "SELECT f.name, COUNT(r.id) AS bookings FROM facilities f "
+            "LEFT JOIN reservations r ON r.facility_id = f.id AND r.status = 'active' "
+            "GROUP BY f.id ORDER BY bookings DESC, f.name"
+        ).fetchall()
+
+        total = sum(row["visits"] for row in daily)
+        most = max((row["visits"] for row in daily), default=0)
+        return render_template(
+            "usage_report.html",
+            days=days,
+            daily=daily,
+            most=most,
+            total=total,
+            average=round(total / days, 1),
+            busy_hours=busy_hours,
+            class_fill=class_fill,
+            facility_use=facility_use,
+        )
+
     @app.post("/admin/users/<int:user_id>/role")
     @roles_required("admin")
     def admin_update_role(user_id):

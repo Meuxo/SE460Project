@@ -20,7 +20,7 @@
             <a href="{{ url_for('my_reservations') }}">Reservations</a>
           {% else %}
             <a href="{{ url_for('staff_dashboard') }}">Staff</a>
-            {% if current_user.role == 'admin' %}<a href="{{ url_for('admin_dashboard') }}">Admin</a>{% endif %}
+            {% if current_user.role == 'admin' %}<a href="{{ url_for('admin_dashboard') }}">Admin</a><a href="{{ url_for('usage_report') }}">Report</a>{% endif %}
           {% endif %}
           <form action="{{ url_for('logout') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

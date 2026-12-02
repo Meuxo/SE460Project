@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Usage Report{% endblock %}
+{% block content %}
+<main class="container page">
+  <div class="section-title">
+    <h1>Usage report</h1>
+    <form class="form-row compact" method="get">
+      <select name="days">
+        {% for n in (7, 14, 30) %}<option value="{{ n }}" {{ 'selected' if n == days }}>Last {{ n }} days</option>{% endfor %}
+      </select>
+      <button class="button button-small" type="submit">Show</button>
+    </form>
+  </div>
+
+  <div class="summary-grid section">
+    <section class="panel"><h2>Check-ins</h2><p class="large-number">{{ total }}</p></section>
+    <section class="panel"><h2>Daily average</h2><p class="large-number">{{ average }}</p></section>
+    <section class="panel"><h2>Busiest hour</h2>
+      <p class="large-number">{% if busy_hours %}{{ '%d:00'|format(busy_hours[0].hour) }}{% else %}-{% endif %}</p>
+    </section>
+  </div>
+
+  <section class="panel section">
+    <h2>Check-ins per day</h2>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Visits</th><th></th></tr></thead><tbody>
+      {% for row in daily %}<tr>
+        <td>{{ row.day }}</td><td>{{ row.visits }}</td>
+        <td class="bar-cell"><div class="bar" style="width: {{ (row.visits * 100 / most)|round|int if most else 0 }}%"></div></td>
+      </tr>{% else %}<tr><td colspan="3">No check-ins in this range.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Busiest hours</h2>
+    <div class="table-wrap"><table><thead><tr><th>Hour</th><th>Visits</th></tr></thead><tbody>
+      {% for row in busy_hours %}<tr><td>{{ '%d:00'|format(row.hour) }}</td><td>{{ row.visits }}</td></tr>
+      {% else %}<tr><td colspan="2">No data yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Upcoming classes</h2>
+    <div class="table-wrap"><table><thead><tr><th>Class</th><th>Date</th><th>Enrolled</th><th>Fill</th><th>Waitlist</th></tr></thead><tbody>
+      {% for row in class_fill %}<tr>
+        <td>{{ row.class_name }}</td><td>{{ row.class_date }}</td>
+        <td>{{ row.enrolled }} / {{ row.max_capacity }}</td>
+        <td>{{ (row.enrolled * 100 / row.max_capacity)|round|int }}%</td>
+        <td>{{ row.waiting }}</td>
+      </tr>{% else %}<tr><td colspan="5">No upcoming classes.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Facility bookings</h2>
+    <div class="table-wrap"><table><thead><tr><th>Facility</th><th>Active reservations</th></tr></thead><tbody>
+      {% for row in facility_use %}<tr><td>{{ row.name }}</td><td>{{ row.bookings }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</main>
+{% endblock %}

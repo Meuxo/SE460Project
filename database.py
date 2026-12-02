@@ -257,6 +257,33 @@ def seed_sample_data(connection):
                 (users[username], datetime_now()),
             )
 
+    if not connection.execute(
+        "SELECT 1 FROM gym_checkins WHERE checked_out_at IS NOT NULL"
+    ).fetchone():
+        seed_checkin_history(
+            connection, [users["student"], users["student2"], users["student3"]]
+        )
+
+
+def seed_checkin_history(connection, user_ids):
+    # past week of finished visits so the usage report has something to show
+    today = date.today()
+    for days_back in range(1, 8):
+        day = today - timedelta(days=days_back)
+        visits = 6 + (days_back * 5) % 9
+        for i in range(visits):
+            hour = (7, 11, 12, 16, 17, 18, 19)[(i + days_back) % 7]
+            start = datetime(day.year, day.month, day.day, hour, (i * 13) % 60)
+            connection.execute(
+                "INSERT INTO gym_checkins (user_id, checked_in_at, checked_out_at) "
+                "VALUES (?, ?, ?)",
+                (
+                    user_ids[i % len(user_ids)],
+                    start.isoformat(timespec="seconds"),
+                    (start + timedelta(minutes=50)).isoformat(timespec="seconds"),
+                ),
+            )
+
 
 def datetime_now():
     return datetime.now().isoformat(timespec="seconds")

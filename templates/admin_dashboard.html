@@ -2,7 +2,7 @@
 {% block title %}Admin Dashboard{% endblock %}
 {% block content %}
 <main class="container page">
-  <h1>Administrator dashboard</h1>
+  <div class="section-title"><h1>Administrator dashboard</h1><a href="{{ url_for('usage_report') }}">Usage report</a></div>
   <div class="summary-grid">
     <section class="panel"><h2>Students</h2><p class="large-number">{{ metrics.students }}</p></section>
     <section class="panel"><h2>Reservations</h2><p class="large-number">{{ metrics.reservations }}</p></section>

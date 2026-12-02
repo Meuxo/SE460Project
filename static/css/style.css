@@ -103,3 +103,6 @@ footer { padding: 18px 0; color: #eee; background: var(--black); font-size: 13px
   .compact { align-items: center; flex-direction: row; }
   .section-title { align-items: flex-start; flex-direction: column; }
 }
+
+.bar-cell { width: 55%; }
+.bar { height: 12px; background: var(--red); }
