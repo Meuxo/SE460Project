@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Campus Gym{% endblock %}
+{% block content %}
+<main>
+  <section class="home-hero">
+    <div>
+      <p class="small-heading">ST. CLOUD STATE UNIVERSITY</p>
+      <h1>Campus Gym</h1>
+      <p>Find a place to exercise, reserve a facility, or join a fitness class.</p>
+      <p>Free access for all SCSU students.</p>
+      {% if current_user %}
+        <div class="button-row">
+          <a class="button" href="{{ url_for('route_dashboard') }}">Open dashboard</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="container">
+    <section class="section">
+      <div class="section-title"><h2>Facilities</h2>{% if current_user and current_user.role == 'student' %}<a href="{{ url_for('facilities') }}">Make a reservation</a>{% endif %}</div>
+      <div class="card-grid">
+        {% for facility in facilities %}
+          <article class="card">
+            <img src="{{ facility.image_url }}" alt="{{ facility.name }}" loading="lazy">
+            <div class="card-body"><h3>{{ facility.name }}</h3><p>{{ facility.description }}</p></div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-title"><h2>Upcoming classes</h2>{% if current_user and current_user.role == 'student' %}<a href="{{ url_for('classes') }}">View classes</a>{% endif %}</div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Class</th><th>Instructor</th><th>Date</th><th>Time</th></tr></thead>
+          <tbody>{% for class_item in classes %}
+            <tr><td>{{ class_item.class_name }}</td><td>{{ class_item.instructor }}</td><td>{{ class_item.class_date }}</td><td>{{ class_item.start_time }}</td></tr>
+          {% else %}<tr><td colspan="4">No upcoming classes.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

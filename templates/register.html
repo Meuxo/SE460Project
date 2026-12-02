@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Student Registration{% endblock %}
+{% block content %}
+<main class="container page narrow-page">
+  <h1>Student registration</h1>
+  <p class="note">Fields marked with <span class="required-mark">*</span> are required.</p>
+  <form method="post" class="panel simple-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name <span class="required-mark" aria-hidden="true">*</span><input name="full_name" value="{{ request.form.get('full_name', '') }}" required minlength="2" maxlength="100"></label>
+    <label>Student ID <span class="required-mark" aria-hidden="true">*</span><input name="student_id" value="{{ request.form.get('student_id', '') }}" required pattern="[A-Za-z0-9-]{4,24}"></label>
+    <label>University email <span class="required-mark" aria-hidden="true">*</span><input type="email" name="email" value="{{ request.form.get('email', '') }}" required></label>
+    <label>Username <span class="required-mark" aria-hidden="true">*</span><input name="username" value="{{ request.form.get('username', '') }}" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.-]{3,30}"></label>
+    <label>Password <span class="required-mark" aria-hidden="true">*</span><input type="password" name="password" required minlength="8"></label>
+    <label>Confirm password <span class="required-mark" aria-hidden="true">*</span><input type="password" name="confirm_password" required minlength="8"></label>
+    <label class="checkbox"><input type="checkbox" name="waiver" value="accepted" required> I accept the recreation waiver and understand this is a demonstration account. <span class="required-mark" aria-hidden="true">*</span></label>
+    <button class="button" type="submit">Create account</button>
+  </form>
+  <p>Already registered? <a href="{{ url_for('login') }}">Log in</a>.</p>
+</main>
+{% endblock %}

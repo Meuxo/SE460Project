@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Reserve a Facility{% endblock %}
+{% block content %}
+<main class="container page">
+  <h1>Reserve a facility</h1>
+  <form method="get" class="form-row date-form">
+    <label>Date <input type="date" name="date" value="{{ selected_date }}" min="{{ min_date }}" max="{{ max_date }}"></label>
+    <button class="button" type="submit">Show availability</button>
+  </form>
+
+  <div class="card-grid section">
+    {% for card in facility_cards %}
+      <article class="card">
+        <img src="{{ card.facility.image_url }}" alt="{{ card.facility.name }}" loading="lazy">
+        <div class="card-body">
+          <h2>{{ card.facility.name }}</h2>
+          <p>{{ card.facility.description }}</p>
+          <form method="post" class="simple-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="facility_id" value="{{ card.facility.id }}">
+            <input type="hidden" name="reservation_date" value="{{ selected_date }}">
+            <label>Available time
+              <select name="time_slot" required>
+                {% for slot in card.slots %}{% if slot.available %}
+                  <option value="{{ slot.time }}">{{ slot.time }}</option>
+                {% endif %}{% endfor %}
+              </select>
+            </label>
+            <button class="button" type="submit" {% if not card.slots|selectattr('available')|list %}disabled{% endif %}>Reserve</button>
+          </form>
+          {% if not card.slots|selectattr('available')|list %}<p class="muted">No times available on this date.</p>{% endif %}
+        </div>
+      </article>
+    {% else %}<p>No facilities available.</p>{% endfor %}
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard{% endblock %}
+{% block content %}
+<main class="container page">
+  <h1>Staff dashboard</h1>
+  <p>{{ occupancy.count }} of {{ occupancy.capacity }} students checked in ({{ occupancy.percent }}% occupancy).</p>
+
+  <section class="panel section">
+    <h2>Gym check-in / check-out</h2>
+    <form class="form-row" action="{{ url_for('staff_checkin') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Student ID <input name="student_id" required placeholder="SCSU1001"></label>
+      <label>Action
+        <select name="action"><option value="check_in">Check in</option><option value="check_out">Check out</option></select>
+      </label>
+      <button class="button" type="submit">Record</button>
+    </form>
+    <p class="muted">Currently checked in: {% for person in active_checkins %}{{ person.full_name }}{% if not loop.last %}, {% endif %}{% else %}Nobody{% endfor %}</p>
+  </section>
+
+  <section class="panel section">
+    <h2>Registered students</h2>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Student ID</th><th>Email</th></tr></thead><tbody>
+      {% for student in students %}<tr>
+        <td>{{ student.full_name }}</td><td>{{ student.student_id }}</td><td>{{ student.email }}</td>
+      </tr>{% else %}<tr><td colspan="3">No students registered.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Recent facility reservations</h2>
+    <div class="table-wrap"><table><thead><tr><th>Student</th><th>Facility</th><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody>
+      {% for reservation in reservations %}
+        <tr><td>{{ reservation.full_name }}</td><td>{{ reservation.facility_name }}</td><td>{{ reservation.reservation_date }}</td><td>{{ reservation.time_slot }}</td><td>{{ reservation.status }}</td></tr>
+      {% else %}<tr><td colspan="5">No reservations.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Fitness class registrations</h2>
+    <div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Date</th><th>Time</th></tr></thead><tbody>
+      {% for registration in registrations %}
+        <tr><td>{{ registration.full_name }}</td><td>{{ registration.class_name }}</td><td>{{ registration.class_date }}</td><td>{{ registration.start_time }}</td></tr>
+      {% else %}<tr><td colspan="4">No class registrations.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</main>
+{% endblock %}

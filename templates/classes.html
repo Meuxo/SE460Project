@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Fitness Classes{% endblock %}
+{% block content %}
+<main class="container page">
+  <h1>Fitness classes</h1>
+  <div class="table-wrap section"><table>
+    <thead><tr><th>Class</th><th>Instructor</th><th>Date</th><th>Time</th><th>Duration</th><th>Spots</th><th>Action</th></tr></thead>
+    <tbody>{% for class_item in classes %}
+      <tr>
+        <td><strong>{{ class_item.class_name }}</strong><br><span class="muted">{{ class_item.description }}</span></td>
+        <td>{{ class_item.instructor }}</td><td>{{ class_item.class_date }}</td>
+        <td>{{ class_item.start_time }}</td><td>{{ class_item.duration_minutes }} min</td>
+        <td>{{ class_item.max_capacity - class_item.enrolled }} / {{ class_item.max_capacity }}</td>
+        <td>
+          {% if class_item.id in registered %}
+            <form action="{{ url_for('cancel_class_registration', class_id=class_item.id) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button button-small button-light" type="submit">Cancel</button>
+            </form>
+          {% else %}
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="class_id" value="{{ class_item.id }}">
+              <button class="button button-small" type="submit" {% if class_item.enrolled >= class_item.max_capacity %}disabled{% endif %}>{{ 'Full' if class_item.enrolled >= class_item.max_capacity else 'Register' }}</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="7">No upcoming classes.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</main>
+{% endblock %}

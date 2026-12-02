@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My Reservations{% endblock %}
+{% block content %}
+<main class="container page">
+  <div class="section-title"><h1>My reservations</h1><a href="{{ url_for('facilities') }}">Book a facility</a></div>
+  <div class="table-wrap section"><table>
+    <thead><tr><th>Facility</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for reservation in reservations %}
+      <tr>
+        <td>{{ reservation.facility_name }}</td><td>{{ reservation.reservation_date }}</td>
+        <td>{{ reservation.time_slot }}</td><td>{{ reservation.status|title }}</td>
+        <td>{% if reservation.status == 'active' %}
+          <form action="{{ url_for('cancel_reservation', reservation_id=reservation.id) }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button-small button-light" type="submit">Cancel</button>
+          </form>
+        {% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="5">You have no reservations.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</main>
+{% endblock %}

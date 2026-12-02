@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<main class="container page">
+  <h1>Administrator dashboard</h1>
+  <div class="summary-grid">
+    <section class="panel"><h2>Students</h2><p class="large-number">{{ metrics.students }}</p></section>
+    <section class="panel"><h2>Reservations</h2><p class="large-number">{{ metrics.reservations }}</p></section>
+    <section class="panel"><h2>Class registrations</h2><p class="large-number">{{ metrics.class_registrations }}</p></section>
+  </div>
+
+  <section class="panel section" id="users">
+    <h2>User accounts</h2>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Change role</th></tr></thead><tbody>
+      {% for user in users %}<tr>
+        <td>{{ user.full_name }}</td><td>{{ user.username }}</td><td>{{ user.email }}</td><td>{{ user.role }}</td>
+        <td><form class="form-row compact" action="{{ url_for('admin_update_role', user_id=user.id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="role"><option value="student" {{ 'selected' if user.role == 'student' }}>Student</option><option value="staff" {{ 'selected' if user.role == 'staff' }}>Staff</option><option value="admin" {{ 'selected' if user.role == 'admin' }}>Admin</option></select>
+          <button class="button button-small" type="submit">Save</button>
+        </form></td>
+      </tr>{% else %}<tr><td colspan="5">No users.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Facilities</h2>
+    <div class="table-wrap"><table><thead><tr><th>Facility</th><th>Category</th><th>Capacity</th><th>Available</th><th>Change</th></tr></thead><tbody>
+      {% for facility in facilities %}<tr>
+        <td>{{ facility.name }}</td><td>{{ facility.category }}</td><td>{{ facility.capacity }}</td><td>{{ 'Yes' if facility.is_active else 'No' }}</td>
+        <td><form action="{{ url_for('admin_toggle_facility', facility_id=facility.id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-small" type="submit">{{ 'Hide' if facility.is_active else 'Show' }}</button>
+        </form></td>
+      </tr>{% else %}<tr><td colspan="5">No facilities.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</main>
+{% endblock %}

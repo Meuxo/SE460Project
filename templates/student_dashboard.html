@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<main class="container page">
+  <h1>Student dashboard</h1>
+  <p>Welcome, {{ current_user.full_name }} <span class="muted">({{ current_user.student_id }})</span></p>
+
+  <div class="summary-grid">
+    <section class="panel"><h2>Gym occupancy</h2>
+      <p>{{ occupancy.count }} of {{ occupancy.capacity }} checked in ({{ occupancy.percent }}%)</p>
+      <progress value="{{ occupancy.percent }}" max="100">{{ occupancy.percent }}%</progress>
+    </section>
+  </div>
+
+  <section class="panel section">
+    <div class="section-title"><h2>My reservations</h2><a href="{{ url_for('facilities') }}">Reserve a facility</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Facility</th><th>Date</th><th>Time</th></tr></thead><tbody>
+      {% for reservation in reservations %}
+        <tr><td>{{ reservation.facility_name }}</td><td>{{ reservation.reservation_date }}</td><td>{{ reservation.time_slot }}</td></tr>
+      {% else %}<tr><td colspan="3">No upcoming reservations.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel section">
+    <div class="section-title"><h2>My classes</h2><a href="{{ url_for('classes') }}">Browse classes</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Class</th><th>Date</th><th>Time</th></tr></thead><tbody>
+      {% for class_item in class_registrations %}
+        <tr><td>{{ class_item.class_name }}</td><td>{{ class_item.class_date }}</td><td>{{ class_item.start_time }}</td></tr>
+      {% else %}<tr><td colspan="3">No class registrations.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</main>
+{% endblock %}
