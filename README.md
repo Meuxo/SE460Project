@@ -17,7 +17,7 @@ The SQLite database is `instance\campus_gym.sqlite`. Existing database records a
 
 ## Live demo
 
-Hosted on Render (free plan): LIVE_URL
+Hosted on Render (free plan): https://scsu-campus-gym.onrender.com
 
 The free plan sleeps after 15 minutes with no traffic, so the first load can take about a minute. Open it a few minutes before presenting. The database is SQLite on Render's disk, so it goes back to the sample data every time the site redeploys.
 
