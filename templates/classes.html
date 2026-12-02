@@ -17,11 +17,22 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="button button-small button-light" type="submit">Cancel</button>
             </form>
+          {% elif class_item.id in waitlisted %}
+            <span class="muted">Waitlist #{{ waitlisted[class_item.id] }}</span>
+            <form action="{{ url_for('leave_waitlist', class_id=class_item.id) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button button-small button-light" type="submit">Leave</button>
+            </form>
+          {% elif class_item.enrolled >= class_item.max_capacity %}
+            <form action="{{ url_for('join_waitlist', class_id=class_item.id) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button button-small button-light" type="submit">Join waitlist</button>
+            </form>
           {% else %}
             <form method="post">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="class_id" value="{{ class_item.id }}">
-              <button class="button button-small" type="submit" {% if class_item.enrolled >= class_item.max_capacity %}disabled{% endif %}>{{ 'Full' if class_item.enrolled >= class_item.max_capacity else 'Register' }}</button>
+              <button class="button button-small" type="submit">Register</button>
             </form>
           {% endif %}
         </td>

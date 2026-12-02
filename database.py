@@ -55,6 +55,7 @@ CLASS_IMAGES = {
     "Strength Training": "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=1000&q=85",
     "Cycling": "https://images.unsplash.com/photo-1517838277536-f3d9a1ae6ec1?auto=format&fit=crop&w=1000&q=85",
     "Cardio Fitness": "https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=1000&q=85",
+    "Boxing Basics": "https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=1000&q=85",
 }
 
 
@@ -116,6 +117,13 @@ def init_db(app):
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             class_id INTEGER NOT NULL REFERENCES fitness_classes(id) ON DELETE CASCADE,
             registered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, class_id)
+        );
+        CREATE TABLE IF NOT EXISTS class_waitlist (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            class_id INTEGER NOT NULL REFERENCES fitness_classes(id) ON DELETE CASCADE,
+            joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(user_id, class_id)
         );
         CREATE TABLE IF NOT EXISTS gym_checkins (
@@ -217,6 +225,30 @@ def seed_sample_data(connection):
                 "INSERT OR IGNORE INTO class_registrations (user_id, class_id) VALUES (?, ?)",
                 (users["student2"], yoga["id"]),
             )
+
+    # small class that starts out full so the waitlist can be shown in the demo
+    if not connection.execute(
+        "SELECT 1 FROM fitness_classes WHERE class_name = 'Boxing Basics'"
+    ).fetchone():
+        cursor = connection.execute(
+            "INSERT INTO fitness_classes "
+            "(class_name, instructor, class_date, start_time, duration_minutes, "
+            "max_capacity, image_url, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "Boxing Basics",
+                "Chris Hall",
+                (today + timedelta(days=2)).isoformat(),
+                "06:00 PM",
+                45,
+                2,
+                CLASS_IMAGES["Boxing Basics"],
+                "Small group intro to footwork, jabs, and bag work.",
+            ),
+        )
+        connection.executemany(
+            "INSERT OR IGNORE INTO class_registrations (user_id, class_id) VALUES (?, ?)",
+            [(users["student2"], cursor.lastrowid), (users["student3"], cursor.lastrowid)],
+        )
 
     if connection.execute("SELECT COUNT(*) FROM gym_checkins").fetchone()[0] == 0:
         for username in ("student2", "student3"):

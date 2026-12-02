@@ -399,6 +399,10 @@ def create_app(test_config=None):
                             "INSERT INTO class_registrations (user_id, class_id) VALUES (?, ?)",
                             (g.user["id"], class_id),
                         )
+                        db.execute(
+                            "DELETE FROM class_waitlist WHERE user_id = ? AND class_id = ?",
+                            (g.user["id"], class_id),
+                        )
                         db.commit()
                         flash("You’re on the roster. See you there!", "success")
                 except sqlite3.IntegrityError:
@@ -419,16 +423,81 @@ def create_app(test_config=None):
                 (g.user["id"],),
             ).fetchall()
         }
-        return render_template("classes.html", classes=class_rows, registered=registered)
+        waitlisted = {
+            row["class_id"]: row["position"]
+            for row in db.execute(
+                "SELECT w.class_id, (SELECT COUNT(*) FROM class_waitlist w2 "
+                "WHERE w2.class_id = w.class_id AND w2.id <= w.id) AS position "
+                "FROM class_waitlist w WHERE w.user_id = ?",
+                (g.user["id"],),
+            ).fetchall()
+        }
+        return render_template(
+            "classes.html", classes=class_rows, registered=registered, waitlisted=waitlisted
+        )
+
+    @app.post("/classes/<int:class_id>/waitlist")
+    @roles_required("student")
+    def join_waitlist(class_id):
+        db = get_db()
+        fitness_class = db.execute(
+            "SELECT c.max_capacity, COUNT(cr.id) AS enrolled FROM fitness_classes c "
+            "LEFT JOIN class_registrations cr ON cr.class_id = c.id "
+            "WHERE c.id = ? AND c.class_date >= ? GROUP BY c.id",
+            (class_id, date.today().isoformat()),
+        ).fetchone()
+        if fitness_class is None:
+            flash("That class is no longer available.", "error")
+        elif fitness_class["enrolled"] < fitness_class["max_capacity"]:
+            flash("There are still open spots, just register instead.", "info")
+        else:
+            try:
+                db.execute(
+                    "INSERT INTO class_waitlist (user_id, class_id) VALUES (?, ?)",
+                    (g.user["id"], class_id),
+                )
+                db.commit()
+                flash("You're on the waitlist. If a spot opens you'll be added automatically.", "success")
+            except sqlite3.IntegrityError:
+                db.rollback()
+                flash("You are already on the waitlist for that class.", "info")
+        return redirect(url_for("classes"))
+
+    @app.post("/classes/<int:class_id>/waitlist/leave")
+    @roles_required("student")
+    def leave_waitlist(class_id):
+        get_db().execute(
+            "DELETE FROM class_waitlist WHERE user_id = ? AND class_id = ?",
+            (g.user["id"], class_id),
+        )
+        get_db().commit()
+        flash("You left the waitlist.", "info")
+        return redirect(url_for("classes"))
+
+    def fill_from_waitlist(db, class_id):
+        # first person in line gets the open spot
+        next_up = db.execute(
+            "SELECT id, user_id FROM class_waitlist WHERE class_id = ? ORDER BY id LIMIT 1",
+            (class_id,),
+        ).fetchone()
+        if next_up:
+            db.execute(
+                "INSERT OR IGNORE INTO class_registrations (user_id, class_id) VALUES (?, ?)",
+                (next_up["user_id"], class_id),
+            )
+            db.execute("DELETE FROM class_waitlist WHERE id = ?", (next_up["id"],))
 
     @app.post("/classes/<int:class_id>/cancel")
     @roles_required("student")
     def cancel_class_registration(class_id):
-        cursor = get_db().execute(
+        db = get_db()
+        cursor = db.execute(
             "DELETE FROM class_registrations WHERE class_id = ? AND user_id = ?",
             (class_id, g.user["id"]),
         )
-        get_db().commit()
+        if cursor.rowcount:
+            fill_from_waitlist(db, class_id)
+        db.commit()
         flash(
             "Class registration cancelled." if cursor.rowcount else "Registration not found.",
             "success" if cursor.rowcount else "error",
