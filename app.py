@@ -21,7 +21,7 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import init_db
+from database import CLASS_IMAGES, init_db
 
 
 TIME_SLOTS = (
@@ -370,6 +370,7 @@ def create_app(test_config=None):
         db = get_db()
         if request.method == "POST":
             class_id = request.form.get("class_id", type=int)
+            db.execute("BEGIN IMMEDIATE")
             fitness_class = db.execute(
                 "SELECT * FROM fitness_classes WHERE id = ? AND class_date >= ?",
                 (class_id, date.today().isoformat()),
@@ -379,7 +380,6 @@ def create_app(test_config=None):
             else:
                 try:
                     # Check duplicate registration and available seats in one transaction.
-                    db.execute("BEGIN IMMEDIATE")
                     existing = db.execute(
                         "SELECT 1 FROM class_registrations WHERE user_id = ? AND class_id = ?",
                         (g.user["id"], class_id),
@@ -440,6 +440,7 @@ def create_app(test_config=None):
     @roles_required("student")
     def join_waitlist(class_id):
         db = get_db()
+        db.execute("BEGIN IMMEDIATE")
         fitness_class = db.execute(
             "SELECT c.max_capacity, COUNT(cr.id) AS enrolled FROM fitness_classes c "
             "LEFT JOIN class_registrations cr ON cr.class_id = c.id "
@@ -486,6 +487,8 @@ def create_app(test_config=None):
                 (next_up["user_id"], class_id),
             )
             db.execute("DELETE FROM class_waitlist WHERE id = ?", (next_up["id"],))
+            return True
+        return False
 
     @app.post("/classes/<int:class_id>/cancel")
     @roles_required("student")
@@ -537,16 +540,94 @@ def create_app(test_config=None):
             occupancy=occupancy(),
         )
 
-    @app.get("/staff/classes")
+    @app.route("/staff/classes", methods=["GET", "POST"])
     @roles_required("staff", "admin")
     def manage_classes():
-        # TODO (Anmol): let staff add, edit, and cancel fitness classes (UC-9).
-        # Cancelling a class should also clear its registrations and waitlist.
-        classes = get_db().execute(
-            "SELECT * FROM fitness_classes WHERE class_date >= ? ORDER BY class_date, start_time",
-            (date.today().isoformat(),),
+        db = get_db()
+        today = date.today().isoformat()
+        if request.method == "POST":
+            action = request.form.get("action")
+            class_id = request.form.get("class_id", type=int)
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                save_schedule_change(db, action, class_id, today)
+            except ValueError as error:
+                db.rollback()
+                flash(str(error), "error")
+            else:
+                db.commit()
+                flash({"add": "Class added.", "edit": "Class updated.",
+                       "cancel": "Class cancelled."}[action], "success")
+            return redirect(url_for("manage_classes"))
+
+        classes = db.execute(
+            "SELECT * FROM fitness_classes WHERE class_date >= ?", (today,)
         ).fetchall()
-        return render_template("manage_classes.html", classes=classes)
+        classes = sorted(classes, key=lambda row: (
+            row["class_date"], datetime.strptime(row["start_time"], "%I:%M %p").time()
+        ))
+        return render_template("manage_classes.html", classes=classes, today=today,
+                               time_inputs={row["id"]: datetime.strptime(
+                                   row["start_time"], "%I:%M %p").strftime("%H:%M")
+                                   for row in classes})
+
+    def save_schedule_change(db, action, class_id, today):
+        if action not in ("add", "edit", "cancel"):
+            raise ValueError("Choose a valid schedule action.")
+        if action != "add":
+            current = db.execute(
+                "SELECT * FROM fitness_classes WHERE id = ? AND class_date >= ?",
+                (class_id, today),
+            ).fetchone()
+            if current is None:
+                raise ValueError("This class is no longer on the schedule.")
+        if action == "cancel":
+            # Foreign keys remove both the roster and waitlist in this transaction.
+            db.execute("DELETE FROM fitness_classes WHERE id = ?", (class_id,))
+            return
+
+        name = request.form.get("class_name", "").strip()
+        instructor = request.form.get("instructor", "").strip()
+        description = request.form.get("description", "").strip()
+        if not name or not instructor:
+            raise ValueError("Enter a class name and instructor.")
+        try:
+            class_date = date.fromisoformat(request.form.get("class_date", "")).isoformat()
+            start = datetime.strptime(request.form.get("start_time", ""), "%H:%M")
+        except ValueError:
+            raise ValueError("Enter a valid date and start time.") from None
+        if class_date < today:
+            raise ValueError("Choose today or a future date.")
+        duration = request.form.get("duration_minutes", type=int)
+        capacity = request.form.get("max_capacity", type=int)
+        if duration is None or not 15 <= duration <= 180:
+            raise ValueError("Duration must be between 15 and 180 minutes.")
+        if capacity is None or not 1 <= capacity <= 2**63 - 1:
+            raise ValueError("Enter a valid positive capacity.")
+        values = (name, instructor, class_date, start.strftime("%I:%M %p"),
+                  duration, capacity, description)
+        if action == "add":
+            image = CLASS_IMAGES.get(name, CLASS_IMAGES["Cardio Fitness"])
+            db.execute(
+                "INSERT INTO fitness_classes (class_name, instructor, class_date, start_time, "
+                "duration_minutes, max_capacity, description, image_url) VALUES (?,?,?,?,?,?,?,?)",
+                (*values, image),
+            )
+            return
+
+        enrolled = db.execute(
+            "SELECT COUNT(*) FROM class_registrations WHERE class_id = ?", (class_id,)
+        ).fetchone()[0]
+        if capacity < enrolled:
+            raise ValueError(f"Capacity must allow for the {enrolled} registered students.")
+        db.execute(
+            "UPDATE fitness_classes SET class_name=?, instructor=?, class_date=?, start_time=?, "
+            "duration_minutes=?, max_capacity=?, description=? WHERE id=?", (*values, class_id),
+        )
+        while enrolled < capacity and fill_from_waitlist(db, class_id):
+            enrolled = db.execute(
+                "SELECT COUNT(*) FROM class_registrations WHERE class_id = ?", (class_id,)
+            ).fetchone()[0]
 
     @app.post("/staff/check-in")
     @roles_required("staff", "admin")

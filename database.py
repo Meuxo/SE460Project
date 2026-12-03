@@ -173,8 +173,12 @@ def seed_sample_data(connection):
     }
 
     today = date.today()
+    connection.execute("CREATE TABLE IF NOT EXISTS sample_data_flags (name TEXT PRIMARY KEY)")
+    seed_classes = connection.execute(
+        "INSERT OR IGNORE INTO sample_data_flags VALUES ('fitness_classes')"
+    ).rowcount
 
-    if connection.execute("SELECT COUNT(*) FROM fitness_classes").fetchone()[0] == 0:
+    if seed_classes and connection.execute("SELECT COUNT(*) FROM fitness_classes").fetchone()[0] == 0:
         samples = [
             ("Yoga", "Sam Patel", 1, "09:00 AM", 50, 20, "Find your balance with an all-levels flow."),
             ("Pilates", "Jamie Chen", 1, "12:15 PM", 45, 16, "Build core strength and move with intention."),
@@ -216,7 +220,7 @@ def seed_sample_data(connection):
             ),
         )
 
-    if connection.execute("SELECT COUNT(*) FROM class_registrations").fetchone()[0] == 0:
+    if seed_classes and connection.execute("SELECT COUNT(*) FROM class_registrations").fetchone()[0] == 0:
         yoga = connection.execute(
             "SELECT id FROM fitness_classes WHERE class_name = 'Yoga' ORDER BY id LIMIT 1"
         ).fetchone()
@@ -227,7 +231,7 @@ def seed_sample_data(connection):
             )
 
     # small class that starts out full so the waitlist can be shown in the demo
-    if not connection.execute(
+    if seed_classes and not connection.execute(
         "SELECT 1 FROM fitness_classes WHERE class_name = 'Boxing Basics'"
     ).fetchone():
         cursor = connection.execute(
