@@ -1,14 +1,44 @@
 {% extends "base.html" %}
 {% block title %}Class Schedule{% endblock %}
+{% macro class_form(item=none) %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="{{ 'edit' if item else 'add' }}">
+  {% if item %}<input type="hidden" name="class_id" value="{{ item.id }}">{% endif %}
+  <p><label>Class name <input name="class_name" value="{{ item.class_name if item else '' }}" required></label></p>
+  <p><label>Instructor <input name="instructor" value="{{ item.instructor if item else '' }}" required></label></p>
+  <p><label>Date <input type="date" name="class_date" min="{{ today }}" value="{{ item.class_date if item else today }}" required></label></p>
+  <p><label>Start time <input type="time" name="start_time" value="{{ time_inputs[item.id] if item else '' }}" required></label></p>
+  <p><label>Duration (minutes) <input type="number" name="duration_minutes" min="15" max="180" value="{{ item.duration_minutes if item else 45 }}" required></label></p>
+  <p><label>Capacity <input type="number" name="max_capacity" min="1" value="{{ item.max_capacity if item else '' }}" required></label></p>
+  <p><label>Description <textarea name="description">{{ item.description if item else '' }}</textarea></label></p>
+  <button type="submit">{{ 'Save changes' if item else 'Add class' }}</button>
+</form>
+{% endmacro %}
 {% block content %}
 <main class="container page">
   <h1>Class schedule</h1>
-  <p class="note">Adding and editing classes is still being worked on.</p>
+  <details class="section"><summary>Add a class</summary>{{ class_form() }}</details>
   <div class="table-wrap section"><table>
-    <thead><tr><th>Class</th><th>Instructor</th><th>Date</th><th>Time</th><th>Capacity</th></tr></thead>
-    <tbody>{% for class_item in classes %}
-      <tr><td>{{ class_item.class_name }}</td><td>{{ class_item.instructor }}</td><td>{{ class_item.class_date }}</td><td>{{ class_item.start_time }}</td><td>{{ class_item.max_capacity }}</td></tr>
-    {% else %}<tr><td colspan="5">No upcoming classes.</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Class</th><th>Instructor</th><th>Date</th><th>Time</th><th>Capacity</th><th>Actions</th></tr></thead>
+    <tbody>{% for item in classes %}
+      <tr>
+        <td>{{ item.class_name }}</td><td>{{ item.instructor }}</td><td>{{ item.class_date }}</td>
+        <td>{{ item.start_time }}</td><td>{{ item.max_capacity }}</td>
+        <td>
+          <details><summary>Edit</summary>{{ class_form(item) }}</details>
+          <details><summary>Cancel class</summary>
+            <p>Cancel {{ item.class_name }} on {{ item.class_date }} at {{ item.start_time }} and remove its registrations and waitlist?</p>
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="cancel">
+              <input type="hidden" name="class_id" value="{{ item.id }}">
+              <button type="submit">Confirm cancellation</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="6">No upcoming classes.</td></tr>{% endfor %}</tbody>
   </table></div>
 </main>
 {% endblock %}
