@@ -47,13 +47,10 @@ This is an unofficial student project for classroom demonstration. It does not p
 
 - Student registration with SCSU email and waiver checkbox, login by role
 - Facility reservations by date and time slot
+- Staff class schedule: add, edit, and cancel classes (raising capacity moves people off the waitlist)
 - Fitness class registration, plus a waitlist when a class is full (first in line gets the spot when someone cancels). Boxing Basics starts full so the waitlist can be shown.
 - Staff check-in / check-out with live occupancy
 - Admin roles, facility on/off, and a usage report (check-ins per day, busiest hours, class fill, facility bookings)
-
-## Still to do
-
-- **Anmol:** staff class schedule page (`/staff/classes`). Right now it only lists classes. It needs add, edit, and cancel. Route is `manage_classes` in `app.py` and the page is `templates/manage_classes.html`.
 
 ## Main files
 
