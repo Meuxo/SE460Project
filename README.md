@@ -1,60 +1,31 @@
 # SCSU Campus Gym
 
-A small Flask and SQLite project for a university class demonstration. SCSU students have free access to reserve facilities, join fitness classes, and check in at the gym. Staff can record check-ins, and admins can update user roles and facility availability.
+Smart Gym Management System for SE460 (Team 1: Cemre Akgun, Anmol Silwal, Dominic Doytchev).
 
-## Run the application
+Students can sign up, book gym facilities, join fitness classes and get on a waitlist if a class is full. Staff check people in and out and manage the class schedule. The admin can change user roles, open or close facilities and see a usage report.
 
-From PowerShell:
+Live site: https://scsu-campus-gym.onrender.com
+(it's on Render's free plan so the first load can take about a minute)
 
-```powershell
-.\.venv\Scripts\Activate.ps1
+## Running it
+
+```
+pip install -r requirements.txt
 python app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000). If Flask is not installed yet, run `python -m pip install -r requirements.txt`.
+Then go to http://127.0.0.1:5000
 
-The SQLite database is `instance\campus_gym.sqlite`. Existing database records are kept when the application starts. Sample data is added only when it is missing.
+## Logins
 
-## Live demo
+Usernames are `student`, `staff` and `admin`. The password for all three is `Huskies2026!`
 
-Hosted on Render (free plan): https://scsu-campus-gym.onrender.com
+New accounts need an @stcloudstate.edu email.
 
-The free plan sleeps after 15 minutes with no traffic, so the first load can take about a minute. Open it a few minutes before presenting. The database is SQLite on Render's disk, so it goes back to the sample data every time the site redeploys.
+## Files
 
-Render settings if it ever needs to be recreated:
-
-- Build command: `pip install -r requirements.txt`
-- Start command: `gunicorn app:app`
-- Environment variable: `SECRET_KEY` (any long random string)
-
-Every push to `main` redeploys automatically.
-
-## Demo accounts
-
-Password for each account: **`Huskies2026!`**
-
-| Role | Username |
-| --- | --- |
-| Student | `student` |
-| Staff | `staff` |
-| Admin | `admin` |
-
-New accounts are students and must use an `@stcloudstate.edu` email address.
-
-This is an unofficial student project for classroom demonstration. It does not process payments or verify student identity or enrollment.
-
-## What's done
-
-- Student registration with SCSU email and waiver checkbox, login by role
-- Facility reservations by date and time slot
-- Staff class schedule: add, edit, and cancel classes (raising capacity moves people off the waitlist)
-- Fitness class registration, plus a waitlist when a class is full (first in line gets the spot when someone cancels). Boxing Basics starts full so the waitlist can be shown.
-- Staff check-in / check-out with live occupancy
-- Admin roles, facility on/off, and a usage report (check-ins per day, busiest hours, class fill, facility bookings)
-
-## Main files
-
-- `app.py` — Flask routes, sessions, and form checks
-- `database.py` — SQLite tables and sample data
-- `templates/` — HTML pages
-- `static/css/style.css` — page styling
+- app.py - routes and page logic
+- database.py - database tables and sample data
+- templates/ - the html pages
+- static/css/style.css - styling
+- docs/ - diagrams and screenshots for the report
